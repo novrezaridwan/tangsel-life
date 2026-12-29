@@ -4,6 +4,8 @@ Game 3D open-world di browser HP tentang orang IT hybrid yang tinggal di Ciater,
 
 ![Hujan di Jl. Ciater Raya](docs/hujan.jpg)
 
+<img src="docs/nyelip.jpg" width="260" alt="Nyelip di antara mobil macet">
+
 ## Menjalankan
 
 ```bash
