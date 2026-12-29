@@ -29,6 +29,8 @@ float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+7
 
 // jenis permukaan → pola warna, tinggi (untuk bump) dan roughness
 const KIND = {
+  cat: `C*=.985+.025*vnoise(P*2.3);H=vnoise(P*70.)*.25;`,
+  marmer: `vec2 q=abs(fract(vec2(P.x,P.z)/1.2)-.5);float e=smoothstep(.4985,.4945,max(q.x,q.y));vec3 s=P+vec3(floor(P.x/1.2)*7.,0.,floor(P.z/1.2)*3.);float v=abs(fbm(s*1.1+fbm(s*2.6)*1.6)-.5);C*=mix(vec3(.8,.82,.84),vec3(1.),smoothstep(0.,.05,v)*.45+.55)*mix(.8,1.,e)*(.985+.02*vnoise(P*5.));`,
   plaster: `float n=fbm(P*1.7);float f=vnoise(P*22.);C*=.86+.28*n;
     float grime=smoothstep(1.1,0.,vWP.y-uBase)*.32*vnoise(P*3.);C*=1.-grime;
     float streak=smoothstep(.62,.9,vnoise(vec3(P.x*4.,P.y*.35,P.z*4.)));C*=1.-streak*.16;H=f*.5+n*.8;R+=.12*(f-.5);`,
@@ -117,6 +119,9 @@ export const M = {
   concrete: enhance(std({ roughness: .88 }), 'concrete', { bump: .01 }),
   mark: enhance(std({ roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 'plain', { bump: 0 }),
   roof: enhance(std({ roughness: .78 }), 'roof', { bump: .02 }),
+  cat: enhance(std({ roughness: .8 }), 'cat', { bump: .0012, rim: .06 }),
+  fabric: enhance(std({ roughness: .95 }), 'fabric', { bump: .0015, rim: .1 }),
+  marmer: enhance(std({ roughness: .16 }), 'marmer', { bump: 0, rim: .2 }),
   wood: enhance(std({ roughness: .75 }), 'wood', { bump: .01 }),
   grass: enhance(std({ roughness: 1 }), 'grass', { bump: .02, rim: .05 }),
   metal: enhance(std({ roughness: .38, metalness: .75 }), 'metal', { bump: 0 }),
@@ -132,7 +137,7 @@ export const M = {
 M.sign = null; // diisi atlas papan nama
 
 // ---------- atlas papan nama ----------
-const AT = 4096; const cv = document.createElement('canvas'); cv.width = AT; cv.height = 2048; const cx = cv.getContext('2d');
+const AT = 4096, AH = 3072; const cv = document.createElement('canvas'); cv.width = AT; cv.height = AH; const cx = cv.getContext('2d');
 let sx = 0, sy = 0, sh = 0; const cache = new Map();
 export const atlasTex = new THREE.CanvasTexture(cv); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.anisotropy = 8;
 M.sign = new THREE.MeshStandardMaterial({ map: atlasTex, emissiveMap: atlasTex, emissive: 0xffffff, emissiveIntensity: .15, roughness: .55 });
@@ -142,10 +147,10 @@ export function signUV(key, w, h, draw) {
   if (sx + w > AT) { sx = 0; sy += sh + 4; sh = 0; }
   const x = sx, y = sy; sx += w + 4; sh = Math.max(sh, h);
   cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.clip(); cx.translate(x, y); draw(cx, w, h); cx.restore(); atlasTex.needsUpdate = true;
-  const uv = [x / AT, 1 - (y + h) / 2048, (x + w) / AT, 1 - y / 2048]; cache.set(key, uv); return uv;
+  const uv = [x / AT, 1 - (y + h) / AH, (x + w) / AT, 1 - y / AH]; cache.set(key, uv); signUV.used = y + h; return uv;
 }
 export function textSign(lines, bg = '#1b5e3f', fg = '#fff', aspect = 4, o = {}) {
-  lines = [].concat(lines); const h = o.h || 128, w = Math.round(h * aspect);
+  lines = [].concat(lines); const h = Math.round((o.h || 128) * .74), w = Math.round(h * aspect);
   return signUV(lines.join('|') + bg + fg + aspect, w, h, (c) => {
     c.fillStyle = bg; c.fillRect(0, 0, w, h);
     if (o.stripe) { c.fillStyle = o.stripe; c.fillRect(0, h * .84, w, h * .16); }
