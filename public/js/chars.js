@@ -79,6 +79,13 @@ export class Human {
     else if (a === 'phone') { T.ur = -.75; T.fr = -1.75; T.uzr = .1; T.h = .32; }
     else if (a === 'sweep') { const s = Math.sin(t * 3); T.ul = -.7 + s * .2; T.ur = -.5 + s * .2; T.fl = T.fr = -.7; T.c = .22; T.cy = s * .25; }
     else if (a === 'fall') { hy = .16; hx = -1.5; T.ul = -2; T.ur = -1.6; T.tl = -.3; T.sl = .6; }
+    else if (a === 'lompat') { T.tl = -.75; T.tr = .2; T.sl = 1.15; T.sr = .6; T.ul = T.ur = -.8; T.uzl = .5; T.uzr = -.5; T.fl = T.fr = -.6; T.c = .08; }
+    else if (a === 'makan') { const s = Math.max(0, Math.sin(t * 3.2)); T.ur = -.55 - s * .3; T.fr = -1.55 - s * .5; T.uzr = .12; T.ul = -.45; T.fl = -1.25; T.h = .1 - s * .06; }
+    else if (a === 'minum') { T.ur = -1.05; T.fr = -1.95; T.uzr = .14; T.h = -.2 + Math.sin(t * 2) * .04; }
+    else if (a === 'salim') { T.c = .5; T.ul = T.ur = -1; T.fl = T.fr = -.55; T.uzl = -.2; T.uzr = .2; T.h = .45; }
+    else if (a === 'foto') { T.ul = T.ur = -1.15; T.fl = T.fr = -1.05; T.uzl = -.18; T.uzr = .18; }
+    else if (a === 'duduk') { hy = .14; T.tl = T.tr = -1.42; T.sl = T.sr = 2.05; T.ul = T.ur = -.5; T.fl = T.fr = -.5; T.c = .06 + Math.sin(t * 1.4) * .015; T.hy = Math.sin(t * .4) * .3; }
+    else if (a === 'pushup') { const s = Math.sin(t * 3.4) * .5 + .5; hx = 1.4; hy = .2 + s * .2; T.ul = T.ur = -1.35 - (1 - s) * -.55; T.fl = T.fr = -(1 - s) * 1.5; T.h = -.45; }
     else if (a === 'pray') { T.ul = T.ur = -.6; T.fl = T.fr = -1.4; T.uzl = -.25; T.uzr = .25; }
     if (this.tatap != null) T.hy = this.tatap;
     const k = 1 - Math.exp(-dt * 11), P = this.p; for (const n in T) P[n] = lerp(P[n] ?? T[n], T[n], k); P.y = lerp(P.y ?? hy, hy, k); P.x = lerp(P.x ?? hx, hx, k); const b = this.b;
@@ -90,7 +97,7 @@ export class Human {
     const b = this.b, F = this.F ||= { bl: 1 + Math.random() * 3, k: 0, gx: 0, gy: 0, tx: 0, ty: 0, g: 0, j: 0, s: 0, br: 0 }, t = this.t; if (this.lod > 1) return;
     F.bl -= dt; if (F.bl < 0) { F.k = 1; F.bl = Math.random() < .15 ? .22 : 2 + Math.random() * 4; } F.k = Math.max(0, F.k - dt * 6.5); const kd = Math.sin(Math.min(1, F.k) * Math.PI) ** .7;
     F.g -= dt; if (F.g < 0) { F.g = .5 + Math.random() * 2.4; const w = .13; F.tx = (Math.random() - .5) * w * 2; F.ty = (Math.random() - .5) * w; if (a === 'phone' || a === 'type') F.ty = .32; } const q = 1 - Math.exp(-dt * 28); F.gx = lerp(F.gx, F.tx, q); F.gy = lerp(F.gy, F.ty, q);
-    const bic = this.bicara ? Math.max(0, Math.sin(t * 13) * .5 + Math.sin(t * 7.3 + 1) * .45 + Math.sin(t * 19) * .2) * (Math.sin(t * 1.7) > -.75 ? 1 : 0) : 0, sen = this.mood ?? .25; F.j = lerp(F.j, a === 'fall' ? .8 : bic, 1 - Math.exp(-dt * 20)); F.s = lerp(F.s, sen + (this.bicara ? Math.sin(t * 1.1) * .2 : 0), 1 - Math.exp(-dt * 4)); F.br = lerp(F.br, this.bicara ? Math.max(0, Math.sin(t * 2.1)) * .7 : 0, 1 - Math.exp(-dt * 6));
+    const bic = a === 'makan' ? Math.max(0, Math.sin(t * 9)) * .5 : this.bicara ? Math.max(0, Math.sin(t * 13) * .5 + Math.sin(t * 7.3 + 1) * .45 + Math.sin(t * 19) * .2) * (Math.sin(t * 1.7) > -.75 ? 1 : 0) : 0, sen = this.mood ?? .25; F.j = lerp(F.j, a === 'fall' ? .8 : bic, 1 - Math.exp(-dt * 20)); F.s = lerp(F.s, sen + (this.bicara ? Math.sin(t * 1.1) * .2 : 0), 1 - Math.exp(-dt * 4)); F.br = lerp(F.br, this.bicara ? Math.max(0, Math.sin(t * 2.1)) * .7 : 0, 1 - Math.exp(-dt * 6));
     b[HB.jaw].rotation.x = F.j * .115; for (const e of [HB.eL, HB.eR]) b[e].rotation.set(F.gy, F.gx, 0); for (const e of [HB.lL, HB.lR]) b[e].rotation.x = kd * .92 + .1 + Math.max(0, F.gy) * .5 + F.s * .06; b[HB.brow].position.y = FACE_BP[5][1] + F.br * .0035;
     for (const [e, i, d] of [[HB.cL, 6, 1], [HB.cR, 7, -1]]) b[e].position.set(FACE_BP[i][0] + d * F.s * .0042 - d * F.j * .003, FACE_BP[i][1] + F.s * .0045 - F.j * .002, FACE_BP[i][2] - F.s * .002);
   }
