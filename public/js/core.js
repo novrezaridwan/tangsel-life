@@ -158,9 +158,9 @@ export function textSign(lines, bg = '#1b5e3f', fg = '#fff', aspect = 4, o = {})
 
 // ---------- pembangun geometri gabungan ----------
 const CH = 140, v3 = new THREE.Vector3(), nm = new THREE.Matrix3(), col = new THREE.Color();
-const boxG = new THREE.BoxGeometry(1, 1, 1), cylG = {}, sphG = new THREE.SphereGeometry(1, 12, 9);
+export const boxG = new THREE.BoxGeometry(1, 1, 1), cylG = {}, sphG = new THREE.SphereGeometry(1, 12, 9);
 const cyl = (n, t = 1) => cylG[n + '_' + t] ||= new THREE.CylinderGeometry(t, 1, 1, n);
-const prismG = (() => { const g = new THREE.BufferGeometry(); const a = .5; // atap pelana, puncak di z=0, memanjang x
+export const prismG = (() => { const g = new THREE.BufferGeometry(); const a = .5; // atap pelana, puncak di z=0, memanjang x
   const p = [-a, 0, a, a, 0, a, a, 1, 0, -a, 0, a, a, 1, 0, -a, 1, 0, a, 0, -a, -a, 0, -a, -a, 1, 0, a, 0, -a, -a, 1, 0, a, 1, 0, a, 0, a, a, 0, -a, a, 1, 0, -a, 0, -a, -a, 0, a, -a, 1, 0];
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g; })();
 const hipG = (() => { const g = new THREE.BufferGeometry(); const a = .5, b = .22;

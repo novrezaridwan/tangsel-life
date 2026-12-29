@@ -46,13 +46,13 @@ async def main():
             await idle(p,1100); await flush(p)
         chk('kerja tugas',await S(p,"return G.daily.l.find(t=>t.e==='kerjaTugas').c>=2"))
         # KRL
-        await S(p,"G.min=420;P.area='out';P.x=-180;P.z=-312;t.doAct(W.INTERACT.find(a=>a.id==='krl'))"); await pick(p,'Sudirman'); await idle(p,2600); chk('di gerbong',await S(p,"return P.area==='train'&&!!t.trip()")); await p.screenshot(path='/tmp/v_krl.png'); await S(p,"t.trip().e=1;t.trip().t=60"); await idle(p,3500); chk('sampai kantor',await S(p,"return P.area==='office'&&P.y===60"))
-        await S(p,"t.doAct({id:'rapat'})"); [await pick(p) for _ in range(1)]; await idle(p,900); await pick(p); await idle(p,600); await S(p,"t.doAct({id:'door:pulang'})"); await idle(p,2600); await S(p,"if(t.trip()){t.trip().e=1;t.trip().t=60}"); await idle(p,3500); chk('pulang KRL',await S(p,"return P.area==='out'&&P.x<-100"))
+        await S(p,"G.min=420;P.area='out';[P.x,P.z]=W.FR.stRabun.w(0,12);t.doAct(W.INTERACT.find(a=>a.st==='stRabun'))"); await pick(p,'Sudirman'); await idle(p,2600); chk('di gerbong',await S(p,"return P.area==='train'&&!!t.trip()")); await p.screenshot(path='/tmp/v_krl.png'); await S(p,"t.trip().e=1;t.trip().t=60"); await idle(p,3500); chk('sampai kantor',await S(p,"return P.area==='office'&&P.y===60"))
+        await S(p,"t.doAct({id:'rapat'})"); [await pick(p) for _ in range(1)]; await idle(p,900); await pick(p); await idle(p,600); await S(p,"t.doAct({id:'door:pulang'})"); await idle(p,2600); await S(p,"if(t.trip()){t.trip().e=1;t.trip().t=60}"); await idle(p,3500); chk('pulang KRL',await S(p,"return P.area==='out'&&Math.hypot(P.x-W.FR.stRabun.x,P.z-W.FR.stRabun.z)<30"))
         # tidur
         await S(p,"P.area='home';G.min=1300;t.doAct({id:'tidur'})"); await idle(p,3500); chk('tidur ke hari Selasa WFO',await S(p,"return G.day===1&&G.min<320&&G.daily.l.some(x=>x.e==='krlTiba')"))
         # semua misi punya target & bisa dimulai
         for m in ['macet','down','bakti','oyen','ojek','piknik','demo','krl']:
-            r=await S(p,"G.mis=null;P.area='out';P.x=136;P.z=116;t.startMis('%s');let n=0;const id=G.mis.id;while(G.mis&&n++<12){t.advance()}return [n,G.done.includes(id)]"%m); await idle(p,150); chk('rangka misi '+m,r[1])
+            r=await S(p,"G.mis=null;P.area='out';P.x=404;P.z=288;t.startMis('%s');let n=0;const id=G.mis.id;while(G.mis&&n++<12){t.advance()}return [n,G.done.includes(id)]"%m); await idle(p,150); chk('rangka misi '+m,r[1])
         await idle(p,3800); await flush(p); await S(p,"G.mis=null")
         # HP: semua aplikasi
         await p.evaluate("()=>document.querySelector('#tP').click()"); await idle(p,300); n=await p.evaluate("()=>document.querySelectorAll('.apps button').length"); bad=[]
@@ -62,9 +62,9 @@ async def main():
             if t=='Peta': await p.screenshot(path='/tmp/v_peta.png'); await pick(p,'Tutup')
         chk('12 aplikasi HP',n==12); await p.evaluate("()=>{const h=document.querySelector('#hp');if(!h.classList.contains('hide'))h.querySelectorAll('footer button')[1].click()}")
         # mengemudi + nyelip
-        r=await S(p,"const r=W.road('puspitek');P.area='out';t.go;const v=vehs[0];const q=r.curve.getPointAt(.3),g=r.curve.getTangentAt(.3);v.x=q.x+.2;v.z=q.z;v.h=Math.atan2(g.x,g.z);P.x=v.x;P.z=v.z;G.min=430;G.day=0;t.enterVeh(v);for(let i=0;i<500;i++)t.sim(.05);const a=t.NY.on;t.inp.jy=.6;let mx=0;for(let i=0;i<400;i++){t.sim(.05);mx=Math.max(mx,v.v)}t.inp.jy=0;return [a,mx,t.NY.n,t.NY.d,t.NY.p]"); print('   nyelip',r); chk('mode nyelip',r[0] and r[1]>3 and r[3]>30)
+        r=await S(p,"const r=W.road('buaran');P.area='out';t.go;const v=vehs[0];const q=r.curve.getPointAt(.3),g=r.curve.getTangentAt(.3);v.x=q.x+.2;v.z=q.z;v.h=Math.atan2(g.x,g.z);P.x=v.x;P.z=v.z;G.min=430;G.day=0;t.enterVeh(v);for(let i=0;i<500;i++)t.sim(.05);const a=t.NY.on;t.inp.jy=.6;let mx=0;for(let i=0;i<400;i++){t.sim(.05);mx=Math.max(mx,v.v)}t.inp.jy=0;return [a,mx,t.NY.n,t.NY.d,t.NY.p]"); print('   nyelip',r); chk('mode nyelip',r[0] and r[1]>3 and r[3]>30)
         # online
-        p2=await start(b,name='Budi',extra=''); await idle(p,1500); await S(p2,"P.area='out';P.x=136;P.z=117"); await S(p,"if(P.veh){P.veh.v=0;t.exitVeh()}P.x=137.5;P.z=116;P.cy=-.9"); await idle(p,2500); chk('dua pemain saling lihat',(await S(p,"return t.others.size")==1) and (await S(p2,"return t.others.size")==1))
+        p2=await start(b,name='Budi',extra=''); await idle(p,1500); await S(p2,"P.area='out';P.x=404;P.z=289"); await S(p,"if(P.veh){P.veh.v=0;t.exitVeh()}P.x=405.5;P.z=288;P.cy=-.9"); await idle(p,2500); chk('dua pemain saling lihat',(await S(p,"return t.others.size")==1) and (await S(p2,"return t.others.size")==1))
         await S(p,"t.setRain(0)"); await idle(p,600); await p.evaluate("()=>{const m=document.querySelector('#modal:not(.hide) button.p');m&&m.click()}"); await idle(p,400); await p.keyboard.press('t'); await p.keyboard.type('halo dari Buaran'); await p.keyboard.press('Enter'); await idle(p2,800); chk('chat',('halo dari Buaran' in await p2.inner_text('#chat')))
         await S(p,"const [id,o]=[...t.others][0];t.talkPeer(id,o)"); await pick(p,'berteman'); await pick(p2,'Terima'); await idle(p,800); chk('berteman',await S(p,"return G.friends.length===1") and await S(p2,"return G.friends.length===1")); await p.screenshot(path='/tmp/v_online.png'); await p2.close(); await idle(p,900); chk('pemain keluar',await S(p,"return t.others.size")==0)
         await b.close(); print(sum(ok),'/',len(ok)); sys.exit(0 if all(ok) else 1)

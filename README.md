@@ -1,8 +1,12 @@
 # Tangsel Life
 
+**Main sekarang: https://novrezaridwan.github.io/tangsel-life/**
+
+Buka dari browser HP, lalu pilih "Tambahkan ke layar utama" supaya jadi ikon seperti aplikasi.
+
 Game 3D open-world di browser HP tentang orang IT hybrid yang tinggal di Ciater, Tangerang Selatan.
 
-![Hujan di Jl. Ciater Raya](docs/hujan.jpg)
+![Cluster modern di Ciater](docs/cluster.jpg)
 
 <img src="docs/nyelip.jpg" width="260" alt="Nyelip di antara mobil macet">
 
@@ -19,7 +23,7 @@ Buat main dari mana saja, deploy repo ini ke layanan Node yang mendukung WebSock
 
 ## Isi game
 
-- **Peta**: Jl. Raya Puspitek, Jl. Ciater Raya, Buaran, Kawasan Puspitek, Tandon Ciater, Stasiun Serpong dan Rawa Buntu, Kali Cisadane. Skalanya dipadatkan jadi 1 x 1 km.
+- **Peta**: bentuk jalan, rel, kali, dan waduk asli dari OpenStreetMap: Jl. Buaran Raya, Pahlawan Seribu, Ciater Raya, Haji Jamat, Masjid Buaran, Raya Puspiptek, Raya Serpong, Tandon Ciater, Stasiun Serpong dan Rawa Buntu. Skala 0,32 (sekitar 6 x 6 km jadi 1,9 x 1,9 km). Bangunan dan nama usaha fiktif.
 - **Jadwal hybrid**: WFH Senin, Rabu, Jumat. WFO Selasa dan Kamis naik KRL ke Sudirman. Tugas harian berganti tiap hari.
 - **Keluarga**: Rani (istri) dan Dafa (kelas 3 SD). Antar jemput sekolah, bantu PR, titipan belanja, piknik.
 - **Kerja**: cari bug, deploy, pulihkan server, urutkan tiket, meeting.
@@ -27,6 +31,14 @@ Buat main dari mana saja, deploy repo ini ke layanan Node yang mendukung WebSock
 - **Misi**: 9 misi cerita dan permintaan warga acak tanpa batas.
 - **Macet**: jam sibuk di Puspitek dan Ciater. Naik motor untuk nyelip, dapat skor dan struk perjalanan.
 - **Online**: lihat pemain lain, chat, berteman, traktir, nebeng, joget.
+
+## Simpan
+
+Progres tersimpan otomatis tiap 6 detik dan saat halaman ditutup, termasuk posisi terakhir dan kendaraan. Untuk pindah HP: menu Setelan, salin kode simpan, tempel di HP baru.
+
+## Deploy
+
+Setiap push ke `main` otomatis tayang lewat GitHub Pages (`.github/workflows/pages.yml`). Mode online di Pages memakai Supabase Realtime yang sama dengan Tawaf 3D (`public/config.js`). Main di ruang sendiri: tambahkan `?ruang=namaruang` di link.
 
 ## Kontrol
 
@@ -51,5 +63,7 @@ public/js/data.js    warga, dialog, barang, misi, jadwal  <- paling enak diedit
 public/js/main.js    aturan permainan
 test/alur.py         tes alur otomatis (Playwright)
 ```
+
+Volumetric light: berkas matahari (Seimbang dan Cantik) dan sorot lampu jalan/kendaraan (semua mode, memakai instancing).
 
 Tingkat grafik (Hemat, Seimbang, Cantik) ada di layar awal dan menu Setelan. AO aktif di Seimbang (versi ringan) dan Cantik (GTAO). Hemat mematikan AO, pantulan jalan basah, bloom, motion blur, dan color grade.
