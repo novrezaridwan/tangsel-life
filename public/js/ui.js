@@ -14,9 +14,9 @@ let antre = Promise.resolve(); // satu dialog pada satu waktu
 export function dialog(...a) { const r = antre.then(() => dialog1(...a)); antre = r.catch(() => {}); return r; }
 function dialog1(name, job, text, choices = [['Lanjut', 1]]) {
   return new Promise((res) => { const d = $('dlg'), p = el('p'), box = el('div', { cls: 'ch' }), id = ++typing; let i = 0, done = false; ui.lock++; d.className = ''; d.replaceChildren(el('h2', {}, name, el('span', { textContent: job || '' })), p, box);
-    const fin = (v) => { if (done) return; done = true; typing++; d.className = 'hide'; ui.lock--; ui.key = null; res(v); };
-    const show = () => { p.textContent = text; box.replaceChildren(...choices.map(([l, v], n) => el('button', { textContent: l, cls: n === 0 && choices.length === 1 ? 'p' : '', onclick: () => fin(v) }))); };
-    const tick = () => { if (id !== typing || done) return; i += 2; if (i >= text.length) return show(); p.textContent = text.slice(0, i); if (i % 6 === 0) ui.onBeep?.(name); setTimeout(tick, 22); }; tick();
+    const fin = (v) => { if (done) return; done = true; ui.omong = false; typing++; d.className = 'hide'; ui.lock--; ui.key = null; res(v); };
+    const show = () => { ui.omong = false; p.textContent = text; box.replaceChildren(...choices.map(([l, v], n) => el('button', { textContent: l, cls: n === 0 && choices.length === 1 ? 'p' : '', onclick: () => fin(v) }))); };
+    ui.omong = true; const tick = () => { if (id !== typing || done) return; i += 2; if (i >= text.length) return show(); p.textContent = text.slice(0, i); if (i % 6 === 0) ui.onBeep?.(name); setTimeout(tick, 22); }; tick();
     p.onclick = () => { if (i < text.length) i = text.length; }; ui.key = (k) => { if (i < text.length) { i = text.length; return; } const n = +k - 1; if (choices[n]) fin(choices[n][1]); else if ((k === 'e' || k === 'enter' || k === ' ') && choices.length === 1) fin(choices[0][1]); else if (k === 'escape') fin(choices[choices.length - 1][1]); };
   });
 }

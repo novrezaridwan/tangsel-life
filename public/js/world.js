@@ -86,6 +86,14 @@ export const INTERACT = []; // titik interaksi
 const act = (id, x, y, z, label, r = 1.9, area = 'out') => INTERACT.push({ id, x, y, z, label, r, area });
 export const FR = {}; // kerangka tempat: untuk posisi warga relatif
 export const LAMPS = []; const NIGHTL = [];
+// light baking: AO kaki bangunan + cahaya lampu statis (lengkap dengan bayangan bangunan) dipanggang ke satu tekstur
+export function bakeLight() {
+  const S = 950, st = N / S, occ = new Uint8Array(S * S), ao = new Float32Array(S * S), li = new Float32Array(S * S); for (const c of B.cols) { if (c.y1 - c.y0 < 1.3 || c.hx * c.hz < .5) continue; const r = Math.hypot(c.hx, c.hz); for (let j = Math.floor((c.z - r + H) / st); j <= (c.z + r + H) / st; j++) for (let i = Math.floor((c.x - r + H) / st); i <= (c.x + r + H) / st; i++) { if (i < 0 || j < 0 || i >= S || j >= S) continue; const dx = (i + .5) * st - H - c.x, dz = (j + .5) * st - H - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hx + .3 && Math.abs(dx * c.s + dz * c.c) < c.hz + .3) occ[j * S + i] = 1; } }
+  for (let j = 2; j < S - 2; j++) for (let i = 2; i < S - 2; i++) { let s = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) s += occ[(j + b) * S + i + a] / (1 + a * a + b * b); ao[j * S + i] = Math.min(1, s / 5.2); }
+  const lamp = (x, z, R2, I) => { const ci = (x + H) / st, cj = (z + H) / st, m = R2 / st; for (let j = Math.max(0, Math.floor(cj - m)); j <= Math.min(S - 1, cj + m); j++) for (let i = Math.max(0, Math.floor(ci - m)); i <= Math.min(S - 1, ci + m); i++) { const dx = i + .5 - ci, dz = j + .5 - cj, d = Math.hypot(dx, dz); if (d > m) continue; const n = Math.ceil(d); let blk = 0; for (let k = 1; k < n - 1; k++) if (occ[Math.floor(cj + dz * k / n) * S + Math.floor(ci + dx * k / n)]) { blk = 1; break; } if (!blk) { const q = d / m; li[j * S + i] += I * (1 - q * q) ** 2 / (1 + q * q * 5); } } };
+  for (const l of LAMPS) lamp(l.x, l.z, l.y * 2.1, 1); for (const [x, z] of NIGHTL) lamp(x, z, 8, .55);
+  const px = new Uint8Array(S * S * 2); for (let i = 0; i < S * S; i++) { px[i * 2] = ao[i] * 255; px[i * 2 + 1] = Math.min(1, li[i]) * 255; } const t = new THREE.DataTexture(px, S, S, THREE.RGFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; U.uBake.value = t;
+}
 const signs = { hijau: ['#0f5132', '#fff'], biru: ['#114b8c', '#fff'], kuning: ['#f3b61f', '#1c1c1c'], merah: ['#b3261e', '#fff'], putih: ['#f4f1e8', '#20201f'] };
 const S = (t, k = 'hijau', a = 4, o) => textSign(t, signs[k][0], signs[k][1], a, o);
 
@@ -159,7 +167,7 @@ function house(f, o) { // muka ke +z, garis depan lahan di z=0, luas w×d
 function ruko(f, o) { // ruko menghadap +z
   const { w = 5, d = 12, floors = 2, wall = '#dfe3e6', name, k = 'biru', r = R, open = true } = o; const H1 = 3.6 * floors;
   f.box('concrete', '#a9a59b', 0, 0, 2.2, w, .12, 4.4); f.cbox('plaster', wall, 0, 0, -d / 2, w, H1, d); f.box('concrete', '#c9c5bb', 0, H1, -d / 2, w + .1, .35, d + .1);
-  if (open) { f.quad('win', '#2c3a40', 0, 1.5, .03, w - .8, 2.7); f.box('metal', '#8d979c', 0, 2.85, .1, w - .5, .42, .3); f.box('emis', '#fff0d0', 0, 2.8, .3, w - 1.2, .06, .1); }
+  if (open) { NIGHTL.push(f.w(0, 1.8)); f.quad('win', '#2c3a40', 0, 1.5, .03, w - .8, 2.7); f.box('metal', '#8d979c', 0, 2.85, .1, w - .5, .42, .3); f.box('emis', '#fff0d0', 0, 2.8, .3, w - 1.2, .06, .1); }
   else { for (let y = .1; y < 2.8; y += .14) f.box('metal', pick(['#7d8f98', '#8a9aa2']), 0, y, .05, w - .7, .11, .06); }
   for (let i = 1; i < floors; i++) { window_(f, -w * .24, i * 3.6 + .9, .02, 1.3, 1.5); window_(f, w * .24, i * 3.6 + .9, .02, 1.3, 1.5); } ac(f, w * .4, 3.75, .02);
   f.geo('plain', pick(['#b3261e', '#1d5fa8', '#1f7a4a', '#d9822b'], r), new THREE.BoxGeometry(1, 1, 1), 0, 3.2, .95, w, .05, 1.9, .28);
@@ -167,6 +175,7 @@ function ruko(f, o) { // ruko menghadap +z
   reserve(f, -w / 2, w / 2, -d, 4);
 }
 function warung(f, name, k = 'kuning', o = {}) { // warung kelontong terbuka
+  NIGHTL.push(f.w(0, 2));
   const w = 5.4; f.box('concrete', '#b0aa9d', 0, 0, .8, w, .14, 6.6); f.cbox('plaster', o.wall || '#7fb7a4', 0, 0, -2.3, w, 2.9, .15); f.cbox('plaster', o.wall || '#7fb7a4', -w / 2, 0, -.9, .15, 2.9, 2.9); f.cbox('plaster', o.wall || '#7fb7a4', w / 2, 0, -.9, .15, 2.9, 2.9);
   f.geo('metal', '#8a5b45', new THREE.BoxGeometry(1, 1, 1), 0, 3.15, .3, w + .8, .07, 6.2, .1); f.cyl('wood', '#6b4d35', -w / 2 + .1, 0, 3, .07, 3, 8); f.cyl('wood', '#6b4d35', w / 2 - .1, 0, 3, .07, 3, 8);
   f.cbox('wood', '#8a6240', 0, 0, .75, w - .4, .95, .6); f.box('glass', '#bfe0e0', -1.1, .95, .75, 1.8, .55, .5);
@@ -338,7 +347,7 @@ export function buildWorld(scene, q) {
     for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283, x = LAKE.x + Math.cos(a) * (LAKE.a + 5), z = LAKE.z + Math.sin(a) * (LAKE.b + 5), b = Math.atan2(-Math.sin(a) * (LAKE.a + 5), Math.cos(a) * (LAKE.b + 5)); B.frame(x, .0, z, b).box('paving', '#b06a4a', 0, 0, 0, 2.6, .03, 4.6); stamp(x, z, 2, 2); if (i % 9 === 0) { lampPost(x + Math.cos(a) * 1.8, z + Math.sin(a) * 1.8, b - Math.PI / 2, 4); } if (i % 6 === 3) tree(x + Math.cos(a) * 6, z + Math.sin(a) * 6, pick([0, 1, 2]), .8 + R() * .4); if (i % 11 === 4) { const g2 = B.frame(x + Math.cos(a) * 2.2, 0, z + Math.sin(a) * 2.2, b + Math.PI / 2 + Math.PI); g2.cbox('wood', '#7a5638', 0, .35, 0, 1.8, .1, .5); g2.box('concrete', '#777', 0, 0, 0, 1.4, .35, .3); } }
     act('mancing', LAKE.x - LAKE.a - 2, 0, LAKE.z - 4, 'Mancing', 3.4); act('piknik', LAKE.x - LAKE.a - 8, 0, LAKE.z + 12, 'Gelar tikar', 4); }
 
-  kawasan({ B, S, along, road, near, reserve, free, ruko, modern, house, tree, lampPost, place, HOUSES, TONE, R, pick, FR, maskAt, low });
+  kawasan({ B, S, along, road, near, reserve, free, ruko, modern, house, tree, lampPost, place, HOUSES, TONE, R, pick, FR, maskAt, low, NIGHTL });
   // ---- bangunan sepanjang jalan ----
   const RUKO = ['TOKO BANGUNAN JAYA', 'PANGKAS RAPI', 'LAUNDRY KILOAN', 'SERVIS LAPTOP & HP', 'APOTEK WARGA', 'FOTOKOPI & ATK', 'SOTO BETAWI BANG ALI', 'AYAM GEPREK LEVEL 5', 'BAKSO MAS KUMIS', 'SATE PADANG UNI', 'MARTABAK BANGKA', 'NASI UDUK BU ELI', 'TOKO SEMBAKO', 'OPTIK TERANG', 'WARUNG TEGAL BAHARI', 'CUCI MOTOR KINCLONG', 'PET SHOP MEONG', 'TOKO LISTRIK ABADI', 'RUMAH MAKAN SUNDA', 'BIMBEL PINTAR', 'KUE BASAH BU RT', 'JAHIT & PERMAK', 'AIR ISI ULANG', 'MIE AYAM WONOGIRI']; let rn = 0;
   for (const r of ROADS) { if (r.pave || r.id === 'puspa') continue;

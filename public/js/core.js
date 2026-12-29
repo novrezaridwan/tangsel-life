@@ -1,11 +1,12 @@
 // Fondasi visual: noise prosedural, bump mapping, subsurface daun, roughness, fresnel rim, emissive.
 import * as THREE from 'three';
+import { VHEAD, VERT, FHEAD, KULIT, LAMPU } from './wajah.js';
 
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 },
   uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3) }, uSunCol: { value: new THREE.Color(1, 1, 1) },
   uSky: { value: new THREE.Color(0.5, 0.7, 1) },
-  uFoto: { value: null }, uDetail: { value: null }, uPrev: { value: null }, uProj: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2(1, 1) }, uSSR: { value: 0 },
+  uFoto: { value: null }, uDetail: { value: null }, uPrev: { value: null }, uProj: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2(1, 1) }, uSSR: { value: 0 }, uBake: { value: null },
 };
 // foto permukaan asli (CC0) sebagai texture array: warna, normal + roughness
 export async function loadFoto(q) {
@@ -29,6 +30,7 @@ float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+7
 
 // jenis permukaan → pola warna, tinggi (untuk bump) dan roughness
 const KIND = {
+  orang: KULIT,
   cat: `C*=.985+.025*vnoise(P*2.3);H=vnoise(P*70.)*.25;`,
   marmer: `vec2 q=abs(fract(vec2(P.x,P.z)/1.2)-.5);float e=smoothstep(.4985,.4945,max(q.x,q.y));vec3 s=P+vec3(floor(P.x/1.2)*7.,0.,floor(P.z/1.2)*3.);float v=abs(fbm(s*1.1+fbm(s*2.6)*1.6)-.5);C*=mix(vec3(.8,.82,.84),vec3(1.),smoothstep(0.,.05,v)*.45+.55)*mix(.8,1.,e)*(.985+.02*vnoise(P*5.));`,
   plaster: `float n=fbm(P*1.7);float f=vnoise(P*22.);C*=.86+.28*n;
@@ -57,7 +59,13 @@ const KIND = {
   fabric: `float n=vnoise(P*90.);C*=.9+.18*n;H=n*.5;`,
   paint: `float n=h13(floor(P*260.));C*=.97+.07*n;H=0.;C*=.9+.1*smoothstep(-.1,.7,P.y);`,
   leaf: `C*=.42+.6*vnoise(P*1.3);H=0.;`,
-  win: `float cell=h13(floor(vWP*.31)+3.);H=0.;winOn=step(.42,cell)*uNight;winCol=mix(vec3(1.,.62,.28),vec3(.75,.88,1.),step(.8,cell));`,
+  win: `float cell=h13(floor(vWP*.31)+3.);H=0.;winOn=step(.42,cell)*uNight;winCol=mix(vec3(1.,.62,.28),vec3(.75,.88,1.),step(.8,cell));
+    if(abs(vWN.y)<.5){vec3 V=normalize(vWP-cameraPosition),T=normalize(vec3(-vWN.z,0.,vWN.x));vec3 d=vec3(dot(V,T),V.y,max(-dot(V,vWN),.02)),S=vec3(3.5,3.25,3.8);vec2 uv=vec2(dot(vWP,T),vWP.y);vec2 id=floor(uv/S.xy);vec3 p=vec3(uv-id*S.xy,0.);float rn=h13(vec3(id,floor(dot(vWP,vWN)))+1.7),r2=fract(rn*37.),r3=fract(rn*91.);
+      vec3 tt=(step(vec3(0.),d)*S-p)/(abs(d)+1e-4)*sign(d);float t=min(abs(tt.x),min(abs(tt.y),S.z/d.z));vec3 h=p+d*t;vec3 wl=mix(vec3(.62,.58,.50),mix(vec3(.45,.56,.55),vec3(.66,.50,.42),step(.5,r3)),step(.45,r2)),rm;
+      if(h.z>S.z-.02){rm=wl;vec2 b=h.xy;float so=step(b.y,.95+.5*r2)*step(.5+r3,b.x)*step(b.x,2.5+r3*.8);rm=mix(rm,mix(vec3(.30,.20,.13),vec3(.22,.28,.30),step(.5,rn)),so);float pc=step(1.55,b.y)*step(b.y,2.25)*step(1.2,b.x)*step(b.x,2.2);rm=mix(rm,mix(vec3(.75,.62,.35),vec3(.25,.42,.45),r3),pc*step(.35,r2));}
+      else if(abs(abs(tt.y)-t)<.001)rm=d.y>0.?vec3(.72):mix(vec3(.42,.36,.30),vec3(.55),r3);else rm=wl*.82;
+      rm*=mix(1.,.42,h.z/S.z);float cx=abs(p.x/S.x-.5);float ct=step(.5-.16*r3,cx)*step(.25,r2)*(.8+.2*sin(uv.x*46.));vec3 cu=mix(vec3(.60,.55,.46),vec3(.42,.47,.50),step(.6,rn));rm=mix(rm,cu,step(.01,ct)*ct);
+      winOn=step(.42,rn)*uNight;vec3 lc=mix(vec3(1.,.70,.40),vec3(.80,.90,1.),step(.78,r3));winCol=rm*lc*2.1;float fv=pow(1.-clamp(-dot(V,vWN),0.,1.),3.);C=mix(C,rm*.95,.8*(1.-fv)*(1.-.7*uNight));}`,
   emis: `H=0.;`,
 };
 // jenis → [lapisan foto, skala per meter, kekuatan warna, kekuatan normal, kekuatan roughness]
@@ -67,6 +75,7 @@ vec4 ssr(vec3 P,vec3 N){vec3 R=normalize(reflect(normalize(P),N));if(R.z>.35)ret
 vec2 ed=smoothstep(vec2(0.),vec2(.12),u)*smoothstep(vec2(0.),vec2(.12),1.-u);return vec4(min(texture2D(uPrev,u).rgb,vec3(6.)),ed.x*ed.y*(1.-float(i)/30.));}pt=t;t+=st;st*=1.22;}return vec4(0.);}`;
 export function enhance(mat, kind, o = {}) {
   const F = o.foto === false ? null : FOTO[kind], wetK = ['asphalt', 'paving', 'concrete'].includes(kind) && !o.local;
+  const bk = ['asphalt', 'paving', 'concrete', 'grass', 'plaster', 'cat', 'tile', 'roof'].includes(kind) && !o.local;
   const { bump = 0.02, local = false, rim = 0.12, glow = 0, sss = 0, vert = '' } = o;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uBase: { value: 0 } });
@@ -78,9 +87,9 @@ export function enhance(mat, kind, o = {}) {
       wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
       #endif
       vWP=(modelMatrix*wq).xyz;vWN=normalize(mat3(modelMatrix)*wn);vNP=${local ? 'position' : 'vWP'};`);
-    s.fragmentShader = `varying vec3 vWP;varying vec3 vNP;varying vec3 vWN;uniform float uTime,uNight,uWet,uBase;uniform vec3 uSun,uSunCol,uSky;
+    s.fragmentShader = (o.fhead || '') + `varying vec3 vWP;varying vec3 vNP;varying vec3 vWN;uniform float uTime,uNight,uWet,uBase;uniform vec3 uSun,uSunCol,uSky;
     ${F ? 'uniform sampler2DArray uFoto,uDetail;vec3 gT=vec3(0.),gB=vec3(0.),gD=vec3(.5,.5,.5);' : ''}
-    float gH=0.,puddle=0.,winOn=0.;vec3 winCol=vec3(0.);${NOISE}
+    ${bk ? 'uniform sampler2D uBake;' : ''}float gH=0.,puddle=0.,winOn=0.;vec3 winCol=vec3(0.);${NOISE}
     ${wetK ? 'uniform sampler2D uPrev;uniform mat4 uProj;uniform float uSSR;' + SSR : ''}
     ` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -102,6 +111,8 @@ export function enhance(mat, kind, o = {}) {
       .replace('#include <opaque_fragment>', `
       {vec3 V=normalize(cameraPosition-vWP);vec3 NN=inverseTransformDirection(normal,viewMatrix);
       float fr=pow(1.-clamp(dot(V,NN),0.,1.),4.);outgoingLight+=uSky*fr*${rim.toFixed(3)}*(.35+.65*clamp(NN.y*.5+.5,0.,1.));
+      ${bk ? `if(abs(vWP.x)<950.&&abs(vWP.z)<950.){vec2 lm=texture2D(uBake,vWP.xz/1900.+.5).rg;float up=clamp(vWN.y,0.,1.);outgoingLight*=1.-lm.r*.5*mix(smoothstep(1.6,.0,vWP.y),1.,step(.6,up)*step(vWP.y,.5));outgoingLight+=diffuseColor.rgb*vec3(1.,.60,.27)*lm.g*uNight*2.1*smoothstep(6.,.3,vWP.y)*(.35+.65*up);}` : ''}
+      ${o.lampu || ''}
       ${sss ? `float tr=pow(clamp(dot(-V,uSun),0.,1.),3.)*.9+.22*clamp(dot(-NN,uSun),0.,1.);
         outgoingLight+=diffuseColor.rgb*vec3(1.15,1.25,.45)*uSunCol*tr*${sss.toFixed(2)};` : ''}
       ${wetK ? `if(uSSR>.5&&uWet>.12&&vWN.y>.9){float wk=max(puddle,.3*smoothstep(.12,.7,uWet));vec3 rn=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,.82));vec4 rf=ssr(-vViewPosition,rn);float fe=.05+.95*pow(1.-clamp(dot(V,vec3(0.,1.,0.)),0.,1.),3.5);outgoingLight=mix(outgoingLight,rf.rgb,rf.a*wk*clamp(fe*1.35+.12,0.,.9));}` : ''}}
@@ -131,7 +142,7 @@ export const M = {
   emis: enhance(std({ roughness: .5 }), 'emis', { bump: 0, glow: 2.2 }),
   glow: enhance(std({ roughness: .5 }), 'emis', { bump: 0, glow: 1.2, always: true }),
   paint: enhance(std({ roughness: .26, metalness: .35 }), 'paint', { bump: 0, local: true, rim: .55 }),
-  skin: enhance(std({ roughness: .78 }), 'fabric', { bump: .0015, local: true, rim: .16 }),
+  skin: enhance(std({ roughness: .78, side: THREE.DoubleSide }), 'orang', { bump: .00042, local: true, rim: .1, vhead: VHEAD, vert: VERT, fhead: FHEAD, lampu: LAMPU }),
   glass: enhance(std({ roughness: .05, metalness: .6, transparent: true, opacity: .72 }), 'plain', { bump: 0, local: true, rim: .8 }),
 };
 M.sign = null; // diisi atlas papan nama

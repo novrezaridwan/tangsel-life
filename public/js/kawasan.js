@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { boxG, textSign, lerp } from './core.js';
 
 export function kawasan(X) {
-  const { B, S, along, road, near, reserve, free, ruko, modern, house, tree, lampPost, place, HOUSES, TONE, R, pick, FR, maskAt, low } = X;
+  const { B, S, along, road, near, reserve, free, ruko, modern, house, tree, lampPost, place, HOUSES, TONE, R, pick, FR, maskAt, low, NIGHTL } = X;
   const T = (t, bg, fg, a, o) => textSign(t, bg, fg, a, o), CY = '#e3bb2e', CK = '#2a2b2c';
   // ---------- komponen ----------
   const kerb = (f, x0, x1, z) => { let k = 0; for (let x = x0; x < x1; x += 1.2) f.box('plain', k++ % 2 ? CK : CY, x + .6, 0, z, 1.18, .17, .2); };
@@ -14,7 +14,7 @@ export function kawasan(X) {
   const pylon = (f, x, z, h, t, bg, fg, w = 3, a = 2, legs = 1) => { const ht = w / a; for (const q of legs > 1 ? [-w * .3, w * .3] : [0]) f.cyl('metal', '#5b6266', x + q, 0, z, .16, h, 10); f.box('plain', '#2b2e31', x, h, z, w + .16, ht + .16, .5); const uv = T(t, bg, fg, a); f.sign(uv, x, h + ht / 2 + .08, z + .26, w, ht); f.sign(uv, x, h + ht / 2 + .08, z - .26, w, ht, Math.PI); f.col(x, z, .5, .5, h); };
   const billboard = (f, x, z, t, bg, fg) => { for (const q of [-3.4, 3.4]) f.cbox('metal', '#6a7276', x + q, 0, z, .3, 6.4, .3); f.box('metal', '#4b5053', x, 6.2, z, 11, .2, .8); f.box('plain', '#33373a', x, 6.4, z, 11.2, 4.2, .3); const uv = T(t, bg, fg, 2.7, { h: 200 }); f.sign(uv, x, 8.5, z + .17, 10.9, 4); f.sign(uv, x, 8.5, z - .17, 10.9, 4, Math.PI); for (const q of [-3, 0, 3]) f.box('emis', '#fff2d0', x + q, 10.8, z + .8, .4, .08, .2); };
   // restoran cepat saji: parkir depan, kotak kaca, pilon
-  const resto = (f, o) => { const { w = 17, name, bg, fg = '#fff', acc = '#3b3f43', slo } = o, h = w / 2; f.box('concrete', '#85837d', 0, 0, -11, w, .05, 22); slots(f, -h + 2.2, h - 2.2, -2.2, -7);
+  const resto = (f, o) => { const { w = 17, name, bg, fg = '#fff', acc = '#3b3f43', slo } = o, h = w / 2; for (const q of [-.3, .3]) NIGHTL.push(f.w(w * q, -9)); NIGHTL.push(f.w(0, -4)); f.box('concrete', '#85837d', 0, 0, -11, w, .05, 22); slots(f, -h + 2.2, h - 2.2, -2.2, -7);
     f.cbox('plaster', acc, 0, 0, -16.5, w - 3, 4.7, 9.5); f.box('plaster', '#efeee9', 0, 4.7, -16.5, w - 2.7, .22, 9.8); f.quad('win', '#33454d', 0, 1.65, -11.7, w - 4.4, 3); for (let x = -h + 2.4; x <= h - 2.3; x += 1.7) f.box('plain', '#1b1d1f', x, 0, -11.66, .08, 3.2, .1); f.box('plain', bg, 0, 3.35, -11.5, w - 2.8, .22, 1.7); f.box('emis', '#fff0cf', 0, 3.3, -10.9, w - 3.6, .04, .1); for (let x = -h + 3; x < h - 2; x += 1.3) f.box('emis', '#ffe0ad', x, 2.9, -12.2, .16, .16, .16);
     f.box('wood', '#8a5637', h - 4.2, .05, -11.62, 2.6, 4.6, .16); f.sign(T(name, bg, fg, 4.4), -1.4, 4.14, -11.62, 5.4, 1.2); if (slo) { f.sign(T(slo, '#f3b61f', '#a3171d', 2.4), -h + 3.6, 2, -11.6, 2.6, 1.08); }
     for (const x of [-2, 2.4]) { f.cbox('wood', '#8a6240', x, .72, -9.6, .9, .05, .9); f.cyl('metal', '#333', x, .05, -9.6, .05, .7, 6); for (const s of [-.8, .8]) f.cyl('plain', bg, x + s, .05, -9.6, .19, .44, 10); f.cyl('metal', '#aaa', x, .76, -9.6, .03, 1.7, 6); f.cyl('fabric', bg, x, 2.35, -9.6, 1.35, .42, 10, .05); }
