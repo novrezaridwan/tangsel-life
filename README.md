@@ -30,7 +30,7 @@ Buat main dari mana saja, deploy repo ini ke layanan Node yang mendukung WebSock
 - **Warga**: 20 NPC bernama dengan jadwal sendiri, plus orang lewat. Bisa ngobrol, bertanya, bercanda, memberi barang, atau mengetik bebas (balasan berdasarkan kata kunci).
 - **Misi**: 9 misi cerita dan permintaan warga acak tanpa batas.
 - **Macet**: jam sibuk di Puspitek dan Ciater. Naik motor untuk nyelip, dapat skor dan struk perjalanan.
-- **Online**: lihat pemain lain, chat, berteman, traktir, nebeng, joget.
+- **Online**: satu cluster berisi NPC dan pemain asli. Tiap pemain punya rumah tetap di Ciater Jaya. Bisa ketuk pintu, chat, berteman, traktir, nebeng, joget.
 
 ## Simpan
 
