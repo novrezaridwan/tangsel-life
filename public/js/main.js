@@ -342,7 +342,7 @@ function emitFx(dt) {
 // ================= LOOP =================
 let last = 0, tHud = 0, tMap = 0, tScan = 0, tSave = 0, tEv = 70, scen = () => { }; const hs = {};
 function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (document.hidden) return; sim(dt); gUpdate(dt, ((G.min / 60) % 24 + 24) % 24, rain, P, P.area, true); if (W.grassMesh) { W.grassMesh.visible = P.area === 'out'; W.grassMesh.userData.cam.value.copy(cam.position); } render(dt);
+  requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (document.hidden) return; sim(dt); gUpdate(dt, ((G.min / 60) % 24 + 24) % 24, rain, P, started ? P.area : 'out', true); if (W.grassMesh) { W.grassMesh.visible = !started || P.area === 'out'; W.grassMesh.userData.cam.value.copy(cam.position); } render(dt);
 }
 function sim(dt) {
   if (!started) { P.cy += dt * .03; P.x = W.CL.x + 190; P.z = W.CL.z + 114; cam.position.set(W.CL.x + 196 + Math.sin(U.uTime.value * .05) * 5, 3.4, W.CL.z + 116.5); cam.lookAt(W.CL.x + 150, 4, W.CL.z + 107); updCrowd(dt); updTrain(dt); vehs.forEach(v => placeVeh(v, dt)); updCat(dt); me.root.visible = false; return; }
