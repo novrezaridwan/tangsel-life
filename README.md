@@ -52,4 +52,4 @@ public/js/main.js    aturan permainan
 test/alur.py         tes alur otomatis (Playwright)
 ```
 
-Tingkat grafik (Hemat, Seimbang, Cantik) ada di layar awal dan menu Setelan. AO layar penuh hanya aktif di Cantik.
+Tingkat grafik (Hemat, Seimbang, Cantik) ada di layar awal dan menu Setelan. AO aktif di Seimbang (versi ringan) dan Cantik (GTAO). Hemat mematikan AO, pantulan jalan basah, bloom, motion blur, dan color grade.
