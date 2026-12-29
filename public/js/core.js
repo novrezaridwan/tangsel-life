@@ -1,6 +1,7 @@
 // Fondasi visual: noise prosedural, bump mapping, subsurface daun, roughness, fresnel rim, emissive.
 import * as THREE from 'three';
 import { VHEAD, VERT, FHEAD, KULIT, LAMPU } from './wajah.js';
+import { VM, VMV, FM, MOBIL, KACA } from './cat_mobil.js';
 
 export const U = {
   uTime: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 },
@@ -30,7 +31,7 @@ float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+7
 
 // jenis permukaan → pola warna, tinggi (untuk bump) dan roughness
 const KIND = {
-  orang: KULIT,
+  orang: KULIT, mobil: MOBIL, kacamobil: KACA,
   cat: `C*=.985+.025*vnoise(P*2.3);H=vnoise(P*70.)*.25;`,
   marmer: `vec2 q=abs(fract(vec2(P.x,P.z)/1.2)-.5);float e=smoothstep(.4985,.4945,max(q.x,q.y));vec3 s=P+vec3(floor(P.x/1.2)*7.,0.,floor(P.z/1.2)*3.);float v=abs(fbm(s*1.1+fbm(s*2.6)*1.6)-.5);C*=mix(vec3(.8,.82,.84),vec3(1.),smoothstep(0.,.05,v)*.45+.55)*mix(.8,1.,e)*(.985+.02*vnoise(P*5.));`,
   plaster: `float n=fbm(P*1.7);float f=vnoise(P*22.);C*=.86+.28*n;
@@ -142,6 +143,8 @@ export const M = {
   emis: enhance(std({ roughness: .5 }), 'emis', { bump: 0, glow: 2.2 }),
   glow: enhance(std({ roughness: .5 }), 'emis', { bump: 0, glow: 1.2, always: true }),
   paint: enhance(std({ roughness: .26, metalness: .35 }), 'paint', { bump: 0, local: true, rim: .55 }),
+  mobil: enhance(std({ roughness: .24, metalness: .35, side: THREE.DoubleSide }), 'mobil', { bump: 0, local: true, rim: .26, vhead: VM, vert: VMV, fhead: FM, lampu: 'outgoingLight+=gEm;' }),
+  kacamobil: enhance(std({ roughness: .04, metalness: .55, transparent: true, opacity: .62, side: THREE.DoubleSide }), 'kacamobil', { bump: 0, local: true, rim: .8, vhead: VM, vert: VMV, fhead: FM }),
   skin: enhance(std({ roughness: .78, side: THREE.DoubleSide }), 'orang', { bump: .00042, local: true, rim: .1, vhead: VHEAD, vert: VERT, fhead: FHEAD, lampu: LAMPU }),
   glass: enhance(std({ roughness: .05, metalness: .6, transparent: true, opacity: .72 }), 'plain', { bump: 0, local: true, rim: .8 }),
 };
